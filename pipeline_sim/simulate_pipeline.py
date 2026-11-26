@@ -7,8 +7,11 @@ import time
 from opentelemetry import metrics, trace
 from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+from opentelemetry.sdk.metrics import Counter, Histogram, MeterProvider, UpDownCounter
+from opentelemetry.sdk.metrics.export import (
+    AggregationTemporality,
+    PeriodicExportingMetricReader,
+)
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -23,6 +26,7 @@ def main() -> None:
     resource = Resource.create(
         {
             "service.name": "ci-pipeline",
+            "service.instance.id": "pipeline-runner-01",
             "cicd.pipeline.name": "pagamentos-api",
         }
     )
@@ -34,7 +38,15 @@ def main() -> None:
     trace.set_tracer_provider(tracer_provider)
 
     metric_reader = PeriodicExportingMetricReader(
-        OTLPMetricExporter(endpoint=endpoint, insecure=True),
+        OTLPMetricExporter(
+            endpoint=endpoint,
+            insecure=True,
+            preferred_temporality={
+                Counter: AggregationTemporality.DELTA,
+                Histogram: AggregationTemporality.DELTA,
+                UpDownCounter: AggregationTemporality.DELTA,
+            },
+        ),
         export_interval_millis=1000,
     )
     meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])

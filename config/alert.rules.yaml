@@ -3,8 +3,8 @@ groups:
     rules:
       - alert: AltaTaxaDeFalhaPipeline
         expr: |
-          sum(rate(pipeline_runs_total{status="failed"}[5m]))
-            / sum(rate(pipeline_runs_total[5m])) > 0.2
+          sum(pipeline_runs_total{status="failed"})
+            / sum(pipeline_runs_total) > 0.2
         for: 1m
         labels:
           severity: warning
@@ -15,8 +15,7 @@ groups:
 
       - alert: DeploySemCoberturaDeGate
         expr: |
-          (sum(increase(deploy_total{env="prod"}[15m]))
-            - sum(increase(deploy_total{env="prod",gate_executed="true"}[15m]))) > 0
+          sum(deploy_total{env="prod",gate_executed="false"}) > 0
         for: 0m
         labels:
           severity: critical

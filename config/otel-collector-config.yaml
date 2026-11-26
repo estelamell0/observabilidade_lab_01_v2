@@ -18,6 +18,8 @@ processors:
       - key: user.email
         action: hash
 
+  delta_to_cumulative: {}
+
   batch: {}
 
 exporters:
@@ -39,5 +41,5 @@ service:
 
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, attributes/scrub, batch]
+      processors: [memory_limiter, attributes/scrub, delta_to_cumulative, batch]
       exporters: [prometheus]

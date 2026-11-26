@@ -44,6 +44,7 @@ class TestLab01Structure(unittest.TestCase):
         self.assertIn("action: delete", cfg)
         self.assertIn("key: user.email", cfg)
         self.assertIn("action: hash", cfg)
+        self.assertIn("delta_to_cumulative:", cfg)
         # Ensure memory_limiter precedes attributes/scrub, which precedes batch
         for line in cfg.splitlines():
             if "processors: [" in line:
@@ -78,6 +79,8 @@ class TestLab01Structure(unittest.TestCase):
         ast.parse(src)
         self.assertIn("meter_provider.shutdown()", src)
         self.assertIn("tracer_provider.shutdown()", src)
+        self.assertIn("pipeline-runner-01", src)
+        self.assertIn("AggregationTemporality.DELTA", src)
         self.assertIn("ci.token", src)
         self.assertIn("user.email", src)
 

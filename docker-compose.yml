@@ -25,6 +25,7 @@ services:
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--enable-feature=exemplar-storage"
+      - "--enable-feature=created-timestamp-zero-injection"
     volumes:
       - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./config/alert.rules.yaml:/etc/prometheus/alert.rules.yaml:ro

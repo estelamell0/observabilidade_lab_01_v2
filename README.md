@@ -57,26 +57,29 @@ O serviço `pipeline-sim` simula um runner de **CI/CD** descartável que abre os
 
 1. Acesse o Grafana em `http://localhost:3000`.
 2. No menu lateral, clique em **Explore** e selecione a fonte **Tempo**.
-3. Pesquise pelo `trace_id` da execução `fail` (ou clique em **Search** → `Service Name: ci-pipeline`).
+3. Para encontrar a execução com falha:
+   - Na aba **TraceQL**, digite `{ status = error }` e clique em **Run query** (ou cole o `trace_id` impresso no terminal), **ou**
+   - Na aba **Search**, selecione `Service Name: ci-pipeline`, clique em **Run query** e abra o trace com status `error`.
 4. Confira:
    - A árvore completa pai-filho (`pipeline.run` → `sast-scan` → `sca-scan` com status `ERROR` e evento `gate.failed`).
    - Nos atributos do span raiz (`pipeline.run`):
-     - `ci.token` **não existe** (foi removido pelo `action: delete` no `otel-collector`).
+     - `ci.token` **não existe** (foi removido pelo `action: delete` no `otel-collector` — compare com a linha `root_span.set_attribute("ci.token", ...)` em `pipeline_sim/simulate_pipeline.py`).
      - `user.email` aparece como um **código embaralhado** (pseudonimizado pelo `action: hash`).
 
 ---
 
 ## Passo 4 — Validar Prometheus, PromQL, Exemplars e Alertas (Aulas 01 e 03)
 
-1. Abra `http://localhost:8889/metrics` no navegador ou consulte no **Prometheus** (`http://localhost:9090`):
+1. Abra `http://localhost:8889/metrics` no navegador ou consulte no **Prometheus** (`http://localhost:9090`, na tela inicial **Query** — alterne entre as abas **Table** para valor atual nos últimos 5 min e **Graph** para histórico no tempo):
    - `pipeline_runs_total`
+   - `sum(pipeline_runs_total{status="failed"}) / sum(pipeline_runs_total)`
    - `histogram_quantile(0.95, sum(rate(pipeline_duration_seconds_bucket[5m])) by (le))`
    - `sum(gate_findings) by (gate, severity)`
-2. No **Prometheus**, acesse a aba **Alerts** e observe:
+2. No **Prometheus**, acesse **Alerts** no menu superior *(observação: a interface web do Prometheus é somente leitura; regras são definidas no arquivo `config/alert.rules.yaml`)* e observe:
    - `AltaTaxaDeFalhaPipeline` (alerta operacional com `for: 1m`).
    - `DeploySemCoberturaDeGate` em estado **Firing** imediato (`for: 0m`) após a execução `bypass` — detectando violação de compliance em produção.
-3. No **Grafana**, abra **Dashboards → Saude da Esteira (Lab 01)**:
-   - No gráfico **Duracao da Esteira p95 (com Exemplars)**, passe o mouse sobre os marcadores em estrela e clique para saltar direto ao trace correspondente no **Tempo**.
+3. No **Grafana**, abra **Dashboards → Saude da Esteira (Lab 01)** (confira no canto superior direito se a janela está em `Last 15 minutes` ou amplie se o teste começou há mais tempo):
+   - No gráfico **Duracao da Esteira p95 (com Exemplars)**, passe o mouse sobre os marcadores em estrela/diamante e clique no botão **`Query with Tempo`** dentro do card para abrir o trace correspondente.
 
 ---
 
